@@ -1,0 +1,29 @@
+# PARTY GUN SHIELD: MySQL light settings for the small Azure VM (2026-11-20)
+# The VM has 0.9 GB of memory and also runs the game server, so turn off what we do not use.
+# Put in /etc/mysql/mysql.conf.d/ (read after mysqld.cnf, so these values win).
+[mysqld]
+# Self-measurement tables. Uses 100 MB+ of memory. We do not need them.
+performance_schema = OFF
+# Cache for table data. Our data is small (default 128M).
+innodb_buffer_pool_size = 64M
+innodb_log_buffer_size = 4M
+innodb_redo_log_capacity = 32M
+# Change log for replication / point-in-time restore. Not used (we take daily dumps instead).
+skip-log-bin
+# The newer "X protocol" listener (port 33060). Not used.
+mysqlx = OFF
+# Only the game server and an admin connect.
+max_connections = 10
+thread_cache_size = 2
+table_open_cache = 200
+# Only from inside the VM (never open 3306 to the internet).
+bind-address = 127.0.0.1
+mysqlx-bind-address = 127.0.0.1
+# Do not look up host names of clients (faster, and we only use localhost).
+skip-name-resolve
+# Scheduled jobs inside MySQL. Not used.
+event_scheduler = OFF
+# Small temporary tables / MyISAM buffer (we use InnoDB only).
+tmp_table_size = 8M
+max_heap_table_size = 8M
+key_buffer_size = 8M

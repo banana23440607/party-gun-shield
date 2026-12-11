@@ -1,0 +1,8 @@
+# .NETのビルド生成物
+bin/
+obj/
+publish/
+*.zip
+
+# Functionsをこのパソコンで動かす時の設定(接続先・鍵が入るので上げない)
+local.settings.json

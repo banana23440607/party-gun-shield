@@ -1,0 +1,89 @@
+# ================================================================
+#  party_gun_shiled — Visual Studio / MSBuild C++ プロジェクト用
+# ================================================================
+
+# ---- ビルド生成物 ----
+# 注意: [Oo]bj/ という汎用ルールは書かない。Assets/models/monster_pool/*/OBJ/ という
+# 「本物のモデルデータ用フォルダ」まで巻き込んで誤除外した実績があるため(2026-09-15発覚)。
+# このプロジェクトのMSBuild中間出力は party_gu.*/ という名前になる(下記)ので、それだけで足りる
+[Xx]64/
+x64$CFG/
+[Ww]in32/
+[Bb]uild/
+[Bb]in/
+party_gu.*/            # MSBuild の中間出力フォルダ(obj など)。中の *.obj もここで一緒に除外される
+*.pdb
+*.ipdb
+*.iobj
+*.ilk
+*.exp
+*.idb
+*.pch
+*.ipch
+*.res
+*.tlog
+*.lastbuildstate
+*.recipe
+*.unsuccessfulbuild
+*.FileListAbsolute.txt
+
+# ---- Visual Studio IDE ----
+.vs/
+*.vcxproj.user
+*.slnLaunch.user
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.VC.db
+*.VC.opendb
+*.aps
+*.opendb
+
+# ---- 実行時に自動生成されるファイル ----
+imgui.ini
+*.log
+model_viewer_test.log
+
+# ---- Claude Code(端末ローカル設定・一時ファイル)----
+**/.claude/settings.local.json
+**/.claude/*.lock
+**/.claude/scheduled_tasks*
+**/.claude/*.session.json
+
+# ---- アセットのソースファイル(ゲーム本体はFBXしか読まないので不要)----
+*.blend
+*.blend1
+
+# ---- OS ----
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+
+# ---- ランタイムDLL(Debugビルド用。CIやクリーンcloneでは各自用意する想定なら外す)----
+# assimp-vc143-mtd.dll は Debug 実行に必要なのでコミットする(除外しない)
+
+# ---- 前に試合結果をAzureへ送っていた時の鍵(もう使わない。手元に残っていても上げない) ----
+results_upload.txt
+
+# ---- 離れたサーバー(Azure)の管理画面を手元で見る鍵(サーバーと見る側のexeの隣に置く。2026-11-12) ----
+watch_key.txt
+
+# ---- ランチャーが覚えている、画面で選んだ設定(PCごと) ----
+launcher_settings.txt
+
+# ---- 配布のzipをコピーする先(Google Driveのフォルダ。PCごとに違うので上げない) ----
+tools/dist_publish.txt
+
+# ---- 計測の道具のビルド結果と、計測の記録(tools/netlab。記録は大きく、測るたびに作り直す) ----
+tools/netlab/bin/
+tools/netlab/out*/
+
+# ---- 確かめの台本(tools/check)で撮った絵と記録(撮るたびに作り直す) ----
+tools/check/out/
+
+# ---- sound synthesizer build output (tools/sound) ----
+tools/sound/bin/

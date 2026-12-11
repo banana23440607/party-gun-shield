@@ -1,0 +1,38 @@
+# 既定は自動判定。テキストは LF 正規化せず、チェックアウト時の変換のみ Git に任せる
+* text=auto
+
+# ソースコードは明示的にテキスト扱い(改行は CRLF でチェックアウト = VS のデフォルトに合わせる)
+*.cpp    text eol=crlf
+*.h      text eol=crlf
+*.hlsl   text eol=crlf
+*.c      text eol=crlf
+*.inl    text eol=crlf
+*.vcxproj      text eol=crlf
+*.vcxproj.filters text eol=crlf
+*.slnx   text eol=crlf
+*.sln    text eol=crlf
+*.bat    text eol=crlf
+*.md     text
+*.txt    text
+
+# バイナリ(差分・改行変換を無効化)
+*.fbx    binary
+*.obj    binary
+*.gltf   binary
+*.glb    binary
+*.png    binary
+*.jpg    binary
+*.jpeg   binary
+*.tga    binary
+*.dds    binary
+*.ogg    binary
+*.wav    binary
+*.ttf    binary
+*.otf    binary
+*.lib    binary
+*.dll    binary
+*.exe    binary
+# VMへ送るファイルは、Windowsで取り出しても改行をLFのままにする(bashやMySQLがCRLFを読めないため。2026-11-20)
+*.sh  text eol=lf
+*.cnf text eol=lf
+*.sql text eol=lf

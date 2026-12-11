@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PARTY GUN SHIELD 戦績</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+1p:wght@400;700&display=swap">
+<style>
+  /* 色はゲームの試合中の画面(床のタイル・HUDのパネル・陣営の色)とサーバー画面に合わせる */
+  :root {
+    --floor: #68ae74;
+    --floor-alt: #62a56e;
+    --floor-line: #4c8858;
+    --panel: #2c4262;
+    --panel-row: #34507a;
+    --edge: #162234;
+    --text: #f2f5fa;
+    --muted: #b2c4da;
+    --gun: #ff9e4d;
+    --shield: #80d1ff;
+    --host: #ffcc4d;
+    --good: #66e080;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--text);
+    font-family: "M PLUS 1p", "Meiryo", sans-serif;
+    font-variant-numeric: tabular-nums;
+    /* 試合場の床と同じ、1枚おきに少し暗いタイルと目地 */
+    background-color: var(--floor);
+    background-image:
+      linear-gradient(var(--floor-line) 2px, transparent 2px),
+      linear-gradient(90deg, var(--floor-line) 2px, transparent 2px),
+      conic-gradient(var(--floor-alt) 25%, transparent 0 50%, var(--floor-alt) 0 75%, transparent 0);
+    background-size: 70px 70px, 70px 70px, 140px 140px;
+  }
+  main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px; display: grid; gap: 20px; }
+  .panel {
+    background: var(--panel);
+    border: 3px solid var(--edge);
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+  header.panel { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+  h1 {
+    margin: 0;
+    font-family: "Dela Gothic One", sans-serif;
+    font-weight: 400;
+    font-size: clamp(22px, 4vw, 32px);
+    letter-spacing: 0.04em;
+    text-shadow: 2px 2px 0 var(--edge);
+  }
+  h1 .gun { color: var(--gun); }
+  h1 .shield { color: var(--shield); }
+  h2 {
+    margin: 0 0 12px;
+    font-family: "Dela Gothic One", sans-serif;
+    font-weight: 400;
+    font-size: 20px;
+    letter-spacing: 0.05em;
+  }
+  .status { margin-left: auto; color: var(--muted); font-size: 14px; display: flex; align-items: center; gap: 10px; }
+  button {
+    font: inherit; font-size: 14px; color: var(--text);
+    background: #264976; border: 2px solid var(--edge); border-radius: 6px;
+    padding: 6px 14px; cursor: pointer;
+  }
+  button:hover { background: #3a6aa6; }
+  button:focus-visible { outline: 3px solid var(--host); outline-offset: 2px; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th { color: var(--muted); font-weight: 400; font-size: 13px; text-align: right; padding: 6px 10px; white-space: nowrap; }
+  td { padding: 8px 10px; text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child, th.name, td.name { text-align: left; }
+  tbody tr:nth-child(odd) { background: var(--panel-row); }
+  td.name { font-weight: 700; }
+  .rank { font-family: "Dela Gothic One", sans-serif; width: 3em; }
+  .rank-1 { color: var(--host); }
+  .score { font-weight: 700; color: var(--host); }
+  .t0 { color: var(--gun); }
+  .t1 { color: var(--shield); }
+  .matches { display: grid; gap: 14px; }
+  .match { background: #24385a; border: 2px solid var(--edge); border-radius: 8px; padding: 12px 14px; }
+  .match-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 8px; }
+  .tag {
+    font-family: "Dela Gothic One", sans-serif; font-size: 14px; color: var(--edge);
+    padding: 3px 10px; border-radius: 5px; border: 2px solid var(--edge);
+  }
+  .tag.t0 { background: var(--gun); }
+  .tag.t1 { background: var(--shield); }
+  .meta { color: var(--muted); font-size: 14px; }
+  .note { color: var(--muted); margin: 4px 0; }
+  .waking { color: var(--host); }
+  .error { color: #ff8a80; }
+  @media (prefers-reduced-motion: no-preference) {
+    .waking::after { content: ""; display: inline-block; width: 1em; animation: dots 1.2s steps(4) infinite; overflow: hidden; vertical-align: bottom; }
+    @keyframes dots { from { width: 0; } to { width: 1.2em; } }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="panel">
+    <h1><span class="gun">PARTY GUN</span> <span class="shield">SHIELD</span> 戦績</h1>
+    <div class="status"><span id="status">読み込み中</span><button id="reload" type="button">読み直す</button></div>
+  </header>
+
+  <section class="panel" aria-labelledby="ranking-title">
+    <h2 id="ranking-title">ランキング</h2>
+    <p class="note">点数 = 撃破×2 + 盾破壊 + パリィ(試合の戦績の表と同じ数え方)</p>
+    <div class="scroll" id="ranking"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="matches-title">
+    <h2 id="matches-title">最近の試合</h2>
+    <div class="matches" id="matches"></div>
+  </section>
+</main>
+
+<script>
+  // 戦績(/api/stats)を読んで、ランキングと最近の試合の表にする
+  const teamName = (t) => (t === 0 ? "銃側" : "盾側");
+  const reasonName = (r) => (r === "capture" ? "拠点制圧" : "時間切れ");
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const clock = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+  const when = (iso) => new Date(iso).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  const statusEl = document.getElementById("status");
+  let retryTimer = null;
+
+  function renderRanking(ranking) {
+    const el = document.getElementById("ranking");
+    if (ranking.length === 0) { el.innerHTML = '<p class="note">まだ試合の記録がありません</p>'; return; }
+    const rows = ranking.map((p, i) => `
+      <tr>
+        <td class="rank rank-${i + 1}">${i + 1}</td>
+        <td class="name">${esc(p.name)}</td>
+        <td>${p.matches}</td><td>${p.wins}</td>
+        <td>${p.kills}</td><td>${p.shieldBreaks}</td><td>${p.parries}</td><td>${p.deaths}</td>
+        <td class="score">${p.score}</td>
+      </tr>`).join("");
+    el.innerHTML = `<table><thead><tr>
+      <th>順位</th><th class="name">名前</th><th>試合</th><th>勝ち</th><th>撃破</th><th>盾破壊</th><th>パリィ</th><th>やられ</th><th>点数</th>
+      </tr></thead><tbody>${rows}</tbody></table>`;
+  }
+
+  function renderMatches(matches) {
+    const el = document.getElementById("matches");
+    if (matches.length === 0) { el.innerHTML = '<p class="note">まだ試合の記録がありません</p>'; return; }
+    el.innerHTML = matches.map((m) => {
+      const rows = m.players.map((p) => `
+        <tr>
+          <td class="name t${p.team}">${esc(p.name)}</td>
+          <td class="t${p.team}">${teamName(p.team)}</td>
+          <td>${p.kills}</td><td>${p.shieldBreaks}</td><td>${p.parries}</td><td>${p.deaths}</td>
+        </tr>`).join("");
+      return `
+        <article class="match">
+          <div class="match-head">
+            <span class="tag t${m.winner}">${teamName(m.winner)}の勝ち</span>
+            <span class="meta">${when(m.playedAt)}</span>
+            <span class="meta">${reasonName(m.endReason)} ・ ${clock(m.durationSec)} ・ 銃${m.gunCount} 対 盾${m.shieldCount}</span>
+          </div>
+          <div class="scroll"><table><thead><tr>
+            <th class="name">名前</th><th class="name">陣営</th><th>撃破</th><th>盾破壊</th><th>パリィ</th><th>やられ</th>
+          </tr></thead><tbody>${rows}</tbody></table></div>
+        </article>`;
+    }).join("");
+  }
+
+  async function load() {
+    clearTimeout(retryTimer);
+    statusEl.className = "";
+    statusEl.textContent = "読み込み中";
+    try {
+      const res = await fetch("/api/stats", { cache: "no-store" });
+      if (res.status === 503) {
+        // 無料枠のDBは使っていない間は眠っていて、起きるまで1分ほどかかる。起きるまで読み直し続ける
+        statusEl.className = "waking";
+        statusEl.textContent = "DBを起こしています(1分ほどかかります)";
+        retryTimer = setTimeout(load, 10000);
+        return;
+      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      renderRanking(data.ranking);
+      renderMatches(data.matches);
+      statusEl.textContent = `${new Date().toLocaleTimeString("ja-JP")} 時点`;
+    } catch (e) {
+      statusEl.className = "error";
+      statusEl.textContent = `読み込めませんでした(${e.message})`;
+    }
+  }
+
+  document.getElementById("reload").addEventListener("click", load);
+  load();
+</script>
+</body>
+</html>

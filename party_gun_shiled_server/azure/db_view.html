@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PARTY GUN SHIELD の記録</title>
+<!--
+  PARTY GUN SHIELD: VMのMySQLの記録をブラウザで見るページのひな形。
+  show_db_web.ps1 が、下の「__DB_DATA__」をVMから取り出した記録(タブ区切り)に入れ替えて、
+  %LOCALAPPDATA%\PartyGunShield\db_view.html に書き出して開く。アドレスが入るので、ネットには上げない。
+  外の物は読み込まない(ネットが無くても開ける)。
+-->
+<style>
+  /* 色(明るい画面)。陣営の色は管理画面と同じ(銃の陣営=橙・盾の陣営=水色) */
+  :root {
+    --bg: #eef3fa;          /* ページの地 */
+    --panel: #ffffff;       /* 表や数字の枠 */
+    --line: #d5dfee;        /* 枠と区切りの線 */
+    --text: #1f2547;        /* 文字 */
+    --muted: #65708f;       /* 薄い文字 */
+    --accent: #6a4fc4;      /* 選んでいるタブなど */
+    --accent-soft: #ebe5fb; /* 選んでいる物の地 */
+    --gun: #c76a12;         /* 銃の陣営の文字 */
+    --gun-soft: #ffe8d1;    /* 銃の陣営の地 */
+    --shield: #1f7fb8;      /* 盾の陣営の文字 */
+    --shield-soft: #dcf0fb; /* 盾の陣営の地 */
+    --good: #1f8a4c;        /* pingが良い */
+    --warn: #b7791f;        /* pingが少し悪い */
+    --bad: #c2413a;         /* pingが悪い */
+    --row-hover: #f4f7fc;   /* 行に乗った時 */
+    --head: #f6f8fc;        /* 表の見出しの地 */
+  }
+  /* 色(暗い画面)。中身は同じで、地と文字だけ入れ替える */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #12151f; --panel: #1a1f2d; --line: #2c3447; --text: #e4e8f4; --muted: #949db5;
+      --accent: #a58cf0; --accent-soft: #2b2547; --gun: #ffa34d; --gun-soft: #3a2a1a;
+      --shield: #7fd0ff; --shield-soft: #18303f; --good: #5fd38f; --warn: #e6b45a; --bad: #ff7b72;
+      --row-hover: #212839; --head: #1e2433;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12151f; --panel: #1a1f2d; --line: #2c3447; --text: #e4e8f4; --muted: #949db5;
+    --accent: #a58cf0; --accent-soft: #2b2547; --gun: #ffa34d; --gun-soft: #3a2a1a;
+    --shield: #7fd0ff; --shield-soft: #18303f; --good: #5fd38f; --warn: #e6b45a; --bad: #ff7b72;
+    --row-hover: #212839; --head: #1e2433;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.6 "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif;
+  }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 24px 20px 48px; display: grid; gap: 18px; }
+
+  /* 上: 題名と書き出した時刻 */
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; }
+  h1 { margin: 0; font-size: 24px; letter-spacing: .02em; }
+  .meta { color: var(--muted); font-size: 13px; }
+
+  /* 大きな数字の列 */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .stat .label { color: var(--muted); font-size: 13px; }
+  .stat .value { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.25; }
+  .stat .sub { color: var(--muted); font-size: 12px; }
+  /* 銃の陣営と盾の陣営の勝ちの帯 */
+  .winbar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; margin: 8px 0 4px; background: var(--line); }
+  .winbar .g { background: var(--gun); }
+  .winbar .s { background: var(--shield); }
+
+  /* タブと絞り込み */
+  .bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tab {
+    border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 999px;
+    padding: 6px 14px; font: inherit; font-size: 14px; cursor: pointer;
+  }
+  .tab .n { color: var(--muted); font-size: 12px; margin-left: 4px; font-variant-numeric: tabular-nums; }
+  .tab[aria-selected="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+  .tab:focus-visible, .sortbtn:focus-visible, .open:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-left: auto; }
+  input[type="search"] {
+    font: inherit; font-size: 14px; padding: 6px 10px; width: 240px; max-width: 100%;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text);
+  }
+  label.check { font-size: 14px; color: var(--muted); display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  .count { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+  /* 表 */
+  .tablebox { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: auto; max-height: calc(100vh - 260px); min-height: 160px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { padding: 7px 12px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line); }
+  th { position: sticky; top: 0; background: var(--head); z-index: 1; font-weight: 700; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tbody tr:hover { background: var(--row-hover); }
+  .sortbtn { all: unset; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
+  .sortbtn .arrow { color: var(--accent); font-size: 11px; min-width: 10px; }
+  .null { color: var(--muted); }
+  tr.bot td { color: var(--muted); }
+  .empty { padding: 28px; text-align: center; color: var(--muted); }
+
+  /* 小さな札(回線・陣営・入室中・Bot) */
+  .chip { display: inline-block; padding: 0 8px; border-radius: 999px; font-size: 12px; line-height: 20px; font-weight: 700; }
+  .chip.gun { background: var(--gun-soft); color: var(--gun); }
+  .chip.shield { background: var(--shield-soft); color: var(--shield); }
+  .chip.wired { background: var(--accent-soft); color: var(--accent); }
+  .chip.wifi { background: var(--shield-soft); color: var(--shield); }
+  .chip.live { background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); }
+  .chip.bot { background: var(--line); color: var(--muted); margin-left: 6px; font-weight: 400; }
+  .ping-good { color: var(--good); } .ping-warn { color: var(--warn); } .ping-bad { color: var(--bad); font-weight: 700; }
+
+  /* 試合の行を開いた時の、その試合の成績 */
+  .open { all: unset; cursor: pointer; color: var(--accent); font-size: 13px; }
+  tr.detail > td { background: var(--head); padding: 8px 12px 12px 36px; white-space: normal; }
+  tr.detail table { width: auto; min-width: 520px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  tr.detail th { position: static; }
+
+  .note { color: var(--muted); font-size: 12px; }
+  .error { background: var(--panel); border: 1px solid var(--bad); color: var(--bad); border-radius: 12px; padding: 16px; }
+  @media (max-width: 640px) { .wrap { padding: 16px; } .filters { margin-left: 0; } .tablebox { max-height: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>PARTY GUN SHIELD の記録</h1>
+    <span class="meta" id="meta"></span>
+  </header>
+  <section class="stats" id="stats"></section>
+  <div class="bar">
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <div class="filters">
+      <input type="search" id="q" placeholder="名前・アドレス・日付で絞り込む" aria-label="絞り込み">
+      <label class="check"><input type="checkbox" id="hideBots">Bot(デモ1・デモ2…)を隠す</label>
+      <span class="count" id="count"></span>
+    </div>
+  </div>
+  <div class="tablebox" id="box"></div>
+  <p class="note">見出しを押すと並べ替えます。最新にするには、管理画面の「ブラウザで見る」か show_db_web.bat をもう一度使ってください。時刻は日本時間です。</p>
+</div>
+
+<script>
+// VMから取り出した記録(show_db_web.ps1 がここを入れ替える)
+const RAW = __DB_DATA__;
+
+// 列の見出しの言いかえ(VMのビューの名前はそのままにして、表示だけ変える)
+const HEADER_LABEL = { "ゲームの版": "ゲームのバージョン" };
+// タブの順と、最初の並べ方(列の名前・新しい順か)
+const TABS = [
+  { name: "入室記録", sort: "番号", desc: true },
+  { name: "遊んだ人", sort: "最後に来た時刻", desc: true },
+  { name: "試合", sort: "終わった時刻", desc: true },
+  { name: "試合の成績", sort: "試合の番号", desc: true },
+];
+// Botの名前(デモの起動で付く「デモ1」など)
+const BOT_NAME = /^デモ\d+$/;
+
+// ---------- 記録を読む(mysql -B の形: タブ区切り、NULLは空、\n \t \\ は文字に戻す) ----------
+function unescapeCell(s) {
+  if (s === "NULL") return null;
+  return s.replace(/\\(.)/g, (_, c) => (c === "n" ? "\n" : c === "t" ? "\t" : c === "0" ? "" : c));
+}
+function parse(raw) {
+  const tables = {};      // 表の名前 → { cols, rows }
+  let created = "";       // 書き出した時刻
+  let cur = null;         // 今読んでいる表
+  for (const line of raw.split(/\r?\n/)) {
+    if (line.startsWith("#CREATED ")) { created = line.slice(9); continue; }
+    if (line.startsWith("#TABLE ")) { cur = { cols: null, rows: [] }; tables[line.slice(7)] = cur; continue; }
+    if (!cur || line === "") continue;
+    const cells = line.split("\t");
+    if (!cur.cols) cur.cols = cells;
+    else cur.rows.push(cells.map(unescapeCell));
+  }
+  for (const t of Object.values(tables)) if (!t.cols) t.cols = [];
+  return { created, tables };
+}
+
+const data = parse(RAW);
+const state = { tab: TABS[0].name, q: "", hideBots: false, sort: {} };  // 選んでいるタブ・絞り込み・並べ方
+for (const t of TABS) state.sort[t.name] = { col: t.sort, desc: t.desc };
+const openMatches = new Set();  // 成績を開いている試合の番号
+
+// ---------- 小さな道具 ----------
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const isNum = (v) => v !== null && v !== "" && !isNaN(Number(v));
+const table = (name) => data.tables[name] || { cols: [], rows: [] };
+const colIndex = (t, name) => t.cols.indexOf(name);
+const isBotRow = (t, row) => { const i = colIndex(t, "名前"); return i >= 0 && BOT_NAME.test(row[i] || ""); };
+
+// ---------- 上の大きな数字 ----------
+function drawStats() {
+  const box = document.getElementById("stats");
+  box.replaceChildren();
+  const sessions = table("入室記録"), players = table("遊んだ人"), matches = table("試合");
+  const humanSessions = sessions.rows.filter((r) => !isBotRow(sessions, r)).length;  // Botを除いた入室
+  const live = sessions.rows.filter((r) => r[colIndex(sessions, "出た時刻")] === null).length;  // 今入っている
+  const wi = colIndex(matches, "勝ち");
+  const gun = matches.rows.filter((r) => r[wi] === "銃側").length, shield = matches.rows.filter((r) => r[wi] === "盾側").length;
+
+  const add = (label, value, sub, extra) => {
+    const s = el("div", "stat");
+    s.append(el("div", "label", label), el("div", "value", value));
+    if (extra) s.append(extra);
+    if (sub) s.append(el("div", "sub", sub));
+    box.append(s);
+  };
+  add("遊んだPC", players.rows.length, "PCの番号ごとに1人");
+  add("入室の回数", sessions.rows.length, `Botを除くと ${humanSessions} 回`);
+  add("今入っている人", live, live ? "出た時刻がまだ無い入室" : "だれもいません");
+  const bar = el("div", "winbar");
+  if (gun + shield > 0) {
+    const g = el("div", "g"); g.style.width = (gun / (gun + shield)) * 100 + "%";
+    const s = el("div", "s"); s.style.width = (shield / (gun + shield)) * 100 + "%";
+    bar.append(g, s);
+  }
+  add("決着した試合", matches.rows.length, `銃側の勝ち ${gun} ／ 盾側の勝ち ${shield}`, bar);
+}
+
+// ---------- タブ ----------
+function drawTabs() {
+  const box = document.getElementById("tabs");
+  box.replaceChildren();
+  for (const t of TABS) {
+    const b = el("button", "tab", t.name);
+    b.type = "button"; b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", String(state.tab === t.name));
+    b.append(el("span", "n", String(table(t.name).rows.length)));
+    b.onclick = () => { state.tab = t.name; save(); drawTabs(); drawTable(); };
+    box.append(b);
+  }
+}
+
+// ---------- 1つのマスの中身(列の名前で、札や色を付ける) ----------
+function cell(colName, v, row, t) {
+  const td = el("td");
+  if (isNum(v) && colName !== "合言葉") td.className = "num";
+  if (v === null) {
+    if (colName === "出た時刻") td.append(el("span", "chip live", "入室中"));
+    else td.append(el("span", "null", "—"));
+    return td;
+  }
+  if (colName === "回線") { td.append(el("span", "chip " + (v === "有線" ? "wired" : v === "Wi-Fi" ? "wifi" : ""), v)); return td; }
+  if (colName === "陣営" || colName === "勝ち") { td.append(el("span", "chip " + (v === "銃側" ? "gun" : "shield"), v)); return td; }
+  if (colName === "ping平均") {
+    const n = Number(v);
+    td.append(el("span", n <= 40 ? "ping-good" : n <= 100 ? "ping-warn" : "ping-bad", v + " ms"));
+    return td;
+  }
+  if (colName === "Wi-Fiの電波") { td.textContent = v + " %"; return td; }
+  if (colName === "試合の秒数") { const n = Number(v); td.textContent = `${Math.floor(n / 60)}分${String(n % 60).padStart(2, "0")}秒`; return td; }
+  td.textContent = v;
+  if (colName === "名前" && isBotRow(t, row)) td.append(el("span", "chip bot", "Bot"));
+  return td;
+}
+
+// ---------- 表 ----------
+function sortedRows(t, name) {
+  const { col, desc } = state.sort[name];
+  const i = colIndex(t, col);
+  const rows = t.rows.slice();
+  if (i < 0) return rows;
+  rows.sort((a, b) => {
+    const x = a[i], y = b[i];
+    if (x === y) return 0;
+    if (x === null) return 1;          // 空は並べ方に関わらず下へ
+    if (y === null) return -1;
+    const r = isNum(x) && isNum(y) ? Number(x) - Number(y) : String(x).localeCompare(String(y), "ja");
+    return desc ? -r : r;
+  });
+  return rows;
+}
+
+function matchDetail(matchNo) {
+  // その試合の成績だけを小さな表にする
+  const t = table("試合の成績");
+  const mi = colIndex(t, "試合の番号");
+  const rows = t.rows.filter((r) => r[mi] === matchNo);
+  if (!rows.length) return el("div", "note", "この試合の成績は記録されていません");
+  const cols = t.cols.filter((c) => c !== "試合の番号");
+  const tb = el("table");
+  const hr = el("tr");
+  for (const c of cols) hr.append(el("th", isNum(rows[0][t.cols.indexOf(c)]) ? "num" : "", HEADER_LABEL[c] || c));
+  { const head = el("thead"); head.append(hr); tb.append(head); }  // 見出しの行
+  const body = el("tbody");
+  for (const r of rows) { const tr = el("tr"); for (const c of cols) tr.append(cell(c, r[t.cols.indexOf(c)], r, t)); body.append(tr); }
+  tb.append(body);
+  return tb;
+}
+
+function drawTable() {
+  const name = state.tab;
+  const t = table(name);
+  const box = document.getElementById("box");
+  box.replaceChildren();
+  if (!t.cols.length) { box.append(el("div", "empty", "この表は取り出せませんでした")); return; }
+
+  const q = state.q.trim().toLowerCase();
+  const rows = sortedRows(t, name).filter((r) =>
+    (!state.hideBots || !isBotRow(t, r)) && (!q || r.some((v) => v !== null && String(v).toLowerCase().includes(q))));
+  document.getElementById("count").textContent = `${rows.length} / ${t.rows.length} 行`;
+
+  const isMatches = name === "試合";
+  const tb = el("table");
+  const hr = el("tr");
+  if (isMatches) hr.append(el("th", "", "成績"));
+  t.cols.forEach((c, i) => {
+    const th = el("th", rows.some((r) => isNum(r[i])) && c !== "合言葉" ? "num" : "");
+    const b = el("button", "sortbtn");
+    b.type = "button";
+    const s = state.sort[name];
+    b.append(el("span", "", HEADER_LABEL[c] || c), el("span", "arrow", s.col === c ? (s.desc ? "▼" : "▲") : ""));
+    th.setAttribute("aria-sort", s.col === c ? (s.desc ? "descending" : "ascending") : "none");
+    b.onclick = () => { state.sort[name] = { col: c, desc: s.col === c ? !s.desc : false }; save(); drawTable(); };
+    th.append(b);
+    hr.append(th);
+  });
+  { const head = el("thead"); head.append(hr); tb.append(head); }  // 見出しの行
+
+  const body = el("tbody");
+  const mi = colIndex(t, "試合の番号");
+  for (const r of rows) {
+    const tr = el("tr", isBotRow(t, r) ? "bot" : "");
+    if (isMatches) {
+      // 試合の行は、押すとその試合の成績を下に開く
+      const td = el("td");
+      const no = r[mi];
+      const b = el("button", "open", openMatches.has(no) ? "▼ 閉じる" : "▶ 見る");
+      b.type = "button";
+      b.onclick = () => { openMatches.has(no) ? openMatches.delete(no) : openMatches.add(no); drawTable(); };
+      td.append(b);
+      tr.append(td);
+    }
+    t.cols.forEach((c, i) => tr.append(cell(c, r[i], r, t)));
+    body.append(tr);
+    if (isMatches && openMatches.has(r[mi])) {
+      const dr = el("tr", "detail");
+      const td = el("td"); td.colSpan = t.cols.length + 1;
+      td.append(matchDetail(r[mi]));
+      dr.append(td);
+      body.append(dr);
+    }
+  }
+  tb.append(body);
+  if (!rows.length) box.append(el("div", "empty", t.rows.length ? "絞り込みに合う行がありません" : "まだ記録がありません"));
+  else box.append(tb);
+}
+
+// ---------- 選んだタブなどを覚える(このPCのブラウザだけ。使えなくても動く) ----------
+function save() {
+  try { localStorage.setItem("pgs_db_view", JSON.stringify({ tab: state.tab, hideBots: state.hideBots, sort: state.sort })); } catch (e) {}
+}
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem("pgs_db_view") || "null");
+    if (!s) return;
+    if (TABS.some((t) => t.name === s.tab)) state.tab = s.tab;
+    state.hideBots = !!s.hideBots;
+    for (const t of TABS) if (s.sort && s.sort[t.name]) state.sort[t.name] = s.sort[t.name];
+  } catch (e) {}
+}
+
+// ---------- 始める ----------
+load();
+document.getElementById("meta").textContent = `AzureのVMのMySQL(partygun)・${data.created || "時刻不明"} に取り出した記録`;
+const hide = document.getElementById("hideBots");
+hide.checked = state.hideBots;
+hide.onchange = () => { state.hideBots = hide.checked; save(); drawTable(); };
+document.getElementById("q").oninput = (e) => { state.q = e.target.value; drawTable(); };
+if (!Object.keys(data.tables).length) {
+  document.getElementById("box").replaceWith(Object.assign(el("div", "error"), { textContent: "記録を読めませんでした。VMにつながったか、show_db_web.bat の窓のメッセージを見てください。" }));
+} else {
+  drawStats(); drawTabs(); drawTable();
+}
+</script>
+</body>
+</html>

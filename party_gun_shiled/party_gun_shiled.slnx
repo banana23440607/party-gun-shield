@@ -1,0 +1,9 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="party_gun_shiled.vcxproj" Id="fecd09d1-0044-4912-b0d0-391c992f5bc1" />
+  <Project Path="..\party_gun_shiled_server\party_gun_shiled_server.vcxproj" Id="4ddea776-5451-4a18-8c76-0d48f7389285" />
+  <Project Path="..\tests\party_gun_shiled_tests.vcxproj" Id="fe3417cb-2ae2-47f7-b311-88fffc6e665f" />
+</Solution>

@@ -1,0 +1,587 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{fecd09d1-0044-4912-b0d0-391c992f5bc1}</ProjectGuid>
+    <RootNamespace>partygunshiled</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <!-- vcpkgはマシン全体に統合されているが、このプロジェクトはinclude/libを手動指定しているので自動統合は切る。
+         これで不要なDLLの自動コピーと、未導入のpwsh.exeを呼ぶapplocalスクリプトのエラーが出なくなる -->
+    <VcpkgEnabled>false</VcpkgEnabled>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="Shared">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros">
+    <!-- system/以下をカテゴリ別サブフォルダへ再編成した際(2026-09-20)、フォルダをまたいだ相互参照が
+         元のまま(#include "X.h"のように拡張子だけの素の相対パス)でも解決できるよう、各サブフォルダを
+         インクルード検索パスに追加する。1箇所にまとめておき、Debug/Release両方のIncludePathから参照する -->
+    <SystemSubfolderIncludes>$(ProjectDir)system\Core;$(ProjectDir)system\Rendering;$(ProjectDir)system\Animation;$(ProjectDir)system\Network;$(ProjectDir)system\Input;$(ProjectDir)system\UI;$(ProjectDir)system\SceneCore;$(ProjectDir)system\GameSystems</SystemSubfolderIncludes>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <IncludePath>$(ProjectDir)ThirdParty\directxtk\include;$(ProjectDir)ThirdParty\assimp\include;$(ProjectDir)..\ThirdParty\enet\include;$(ProjectDir)ThirdParty\stb;$(SystemSubfolderIncludes);$(IncludePath)</IncludePath>
+    <LibraryPath>$(ProjectDir)ThirdParty\assimp\lib;$(LibraryPath)</LibraryPath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <!-- 配布用の最適化ビルド。同梱のassimpはDebug CRT(/MTd)専用でReleaseとリンクできない(LNK2038)ため、
+         Release構成だけ vcpkg(x64-windows-static, /MT)でビルドし直した静的ライブラリを使う。Debug構成は同梱のまま据え置き。
+         2026-11-30: DirectXTKはやめた(数学の型SimpleMathだけ使っていたので、同梱のヘッダーと system\Core\SimpleMathConstants.cpp で足りる)。
+         ENetはソースを直接コンパイルするので、Debug/Release問わず同じ..\ThirdParty\enet\include(リポジトリ直下。ゲーム・サーバー・負荷テストで共通)を使う -->
+    <!-- 2026-11-30: 前はこのPCのユーザーのフォルダ(C:\Users\r1kut\vcpkg)を直接書いていて、他のPCではビルドできなかった。
+         自分のユーザーのフォルダの vcpkg を使い、環境変数 VCPKG_ROOT の先に入れてあればそちらを使う
+         (Visual Studio の開発者用の画面は VCPKG_ROOT を VS 同梱の vcpkg に向けるので、入れてあるかを確かめてから使う) -->
+    <VcpkgStaticRoot>$(USERPROFILE)\vcpkg\installed\x64-windows-static</VcpkgStaticRoot>
+    <VcpkgStaticRoot Condition="'$(VCPKG_ROOT)' != '' And Exists('$(VCPKG_ROOT)\installed\x64-windows-static\lib')">$(VCPKG_ROOT)\installed\x64-windows-static</VcpkgStaticRoot>
+    <IncludePath>$(ProjectDir)ThirdParty\directxtk\include;$(VcpkgStaticRoot)\include;$(ProjectDir)..\ThirdParty\enet\include;$(ProjectDir)ThirdParty\stb;$(SystemSubfolderIncludes);$(IncludePath)</IncludePath>
+    <LibraryPath>$(VcpkgStaticRoot)\lib;$(LibraryPath)</LibraryPath>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>_DEBUG;_CONSOLE;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+    <PostBuildEvent>
+      <!-- ランチャーは出力先(x64\構成名)を作業フォルダにしてexeを起動するため、シェーダー(実行時にhlslからコンパイル)と
+           Assetsを出力先へコピーしておく。新しい/更新したファイルだけをコピーし、出力先にしか無いファイル(HUDの保存ファイル等)は消さない。
+           以前は手作業でコピーしていたため、新しく足したシェーダーが見つからずに起動できなくなった(2026-09-26) -->
+      <Command>xcopy /Y /D /I /Q "$(ProjectDir)shader\*.hlsl" "$(OutDir)shader\" &gt;nul
+xcopy /Y /D /E /I /Q "$(ProjectDir)Assets" "$(OutDir)Assets\" &gt;nul
+exit /b 0</Command>
+      <Message>シェーダーとAssetsを出力先へコピー</Message>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>NDEBUG;_CONSOLE;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <!-- Release配布用: vcpkg(x64-windows-static)でビルドしたassimp 6.0.4と依存ライブラリを静的リンクする。
+           これでReleaseはassimp DLL不要の単一exeになる(Debugは従来どおり同梱のassimp DLLを使う) -->
+      <AdditionalDependencies>assimp-vc145-mt.lib;poly2tri.lib;polyclipping.lib;pugixml.lib;minizips.lib;zs.lib;kubazip.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+    <Manifest>
+      <EnableSegmentHeap>true</EnableSegmentHeap>
+    </Manifest>
+    <PostBuildEvent>
+      <!-- ランチャーは出力先(x64\構成名)を作業フォルダにしてexeを起動するため、シェーダー(実行時にhlslからコンパイル)と
+           Assetsを出力先へコピーしておく。新しい/更新したファイルだけをコピーし、出力先にしか無いファイル(HUDの保存ファイル等)は消さない。
+           以前は手作業でコピーしていたため、新しく足したシェーダーが見つからずに起動できなくなった(2026-09-26) -->
+      <Command>xcopy /Y /D /I /Q "$(ProjectDir)shader\*.hlsl" "$(OutDir)shader\" &gt;nul
+xcopy /Y /D /E /I /Q "$(ProjectDir)Assets" "$(OutDir)Assets\" &gt;nul
+exit /b 0</Command>
+      <Message>シェーダーとAssetsを出力先へコピー</Message>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClInclude Include="Application.h" />
+    <ClInclude Include="system\Core\fpscontrol.h" />
+    <ClInclude Include="game.h" />
+    <ClInclude Include="gameobject\Player.h" />
+    <ClInclude Include="gameobject\PlayerIntent.h" />
+    <ClInclude Include="gameobject\IPlayerController.h" />
+    <ClInclude Include="gameobject\HumanController.h" />
+    <ClInclude Include="gameobject\BotNav.h" />
+    <ClInclude Include="gameobject\DemoBotController.h" />
+    <ClInclude Include="main.h" />
+    <ClInclude Include="gameobject\gameobject.h" />
+    <ClInclude Include="scene\TitleScene\TitleScene.h" />
+    <ClInclude Include="scene\TitleScene\TitleSceneHelpers.h" />
+    <ClInclude Include="scene\TitleScene\TitleScenePch.h" />
+    <ClInclude Include="scene\ArenaView.h" />
+    <ClInclude Include="scene\ModelViewerScene.h" />
+    <ClInclude Include="scene\GameScene\GameScene.h" />
+    <ClInclude Include="scene\GameScene\GameSceneHelpers.h" />
+    <ClInclude Include="scene\GameScene\GameScenePch.h" />
+    <ClInclude Include="system\Animation\AssimpPerse.h" />
+    <ClInclude Include="system\Animation\BoneCombMatrix.h" />
+    <ClInclude Include="..\shared\BalanceConfig.h" />
+    <ClInclude Include="system\GameSystems\camera.h" />
+    <ClInclude Include="system\Animation\CAnimationMesh.h" />
+    <ClInclude Include="system\Animation\CAnimationMeshBlender.h" />
+    <ClInclude Include="system\Animation\CAnimationObject.h" />
+    <ClInclude Include="system\Rendering\CBoxMesh.h" />
+    <ClInclude Include="system\Rendering\CCylinderMesh.h" />
+    <ClInclude Include="system\Input\CDirectInput.h" />
+    <ClInclude Include="system\Rendering\CIndexBuffer.h" />
+    <ClInclude Include="system\Rendering\CMaterial.h" />
+    <ClInclude Include="system\Rendering\CMesh.h" />
+    <ClInclude Include="system\Rendering\CMeshRenderer.h" />
+    <ClInclude Include="system\Rendering\CParticle.h" />
+    <ClInclude Include="system\Network\GameSession.h" />
+    <ClInclude Include="system\GameSystems\collision.h" />
+    <ClInclude Include="system\Core\commontypes.h" />
+    <ClInclude Include="system\Rendering\CShader.h" />
+    <ClInclude Include="system\Rendering\CSphereMesh.h" />
+    <ClInclude Include="system\Rendering\CStaticMesh.h" />
+    <ClInclude Include="system\Rendering\CStaticMeshRenderer.h" />
+    <ClInclude Include="system\Rendering\CTexture.h" />
+    <ClInclude Include="system\UI\PopUI.h" />
+    <ClInclude Include="..\shared\MapData.h" />
+    <ClInclude Include="..\shared\PgsMath.h" />
+    <ClInclude Include="system\UI\HudLayout.h" />
+    <ClInclude Include="system\UI\HowToPlay.h" />
+    <ClInclude Include="system\UI\OptionsWidgets.h" />
+    <ClInclude Include="system\Audio\SoundManager.h" />
+    <ClInclude Include="system\UI\TuningStore.h" />
+    <ClInclude Include="system\Rendering\SkyDome.h" />
+    <ClInclude Include="system\Core\CTreeNode.h" />
+    <ClInclude Include="system\Rendering\CVertexBuffer.h" />
+    <ClInclude Include="system\UI\DebugUI.h" />
+    <ClInclude Include="system\Rendering\dx11helper.h" />
+    <ClInclude Include="system\imgui\imconfig.h" />
+    <ClInclude Include="system\imgui\imgui.h" />
+    <ClInclude Include="system\imgui\imgui_impl_dx11.h" />
+    <ClInclude Include="system\imgui\imgui_impl_win32.h" />
+    <ClInclude Include="system\imgui\imgui_internal.h" />
+    <ClInclude Include="system\imgui\imstb_rectpack.h" />
+    <ClInclude Include="system\imgui\imstb_textedit.h" />
+    <ClInclude Include="system\imgui\imstb_truetype.h" />
+    <ClInclude Include="system\Input\CGamepad.h" />
+    <ClInclude Include="system\Input\InputDeviceStatus.h" />
+    <ClInclude Include="system\Input\Inputmanager.h" />
+    <ClInclude Include="system\SceneCore\IScene.h" />
+    <ClInclude Include="system\GameSystems\meshmanager.h" />
+    <ClInclude Include="system\Network\NetworkClient.h" />
+    <ClInclude Include="system\Network\NetTrace.h" />
+    <ClInclude Include="system\Network\LatencyLog.h" />
+    <ClInclude Include="system\Network\NetQuality.h" />
+    <ClInclude Include="system\Network\RoomBrowser.h" />
+    <ClInclude Include="..\shared\ConnectCode.h" />
+    <ClInclude Include="system\Animation\AnimClipFinder.h" />
+    <ClInclude Include="system\GameSystems\MapLayout.h" />
+    <ClInclude Include="..\shared\TeamScaling.h" />
+    <ClInclude Include="..\shared\MatchRules.h" />
+    <ClInclude Include="system\GameSystems\ModelCatalog.h" />
+    <ClInclude Include="system\GameSystems\HeldItemView.h" />
+    <ClInclude Include="system\GameSystems\BulletLook.h" />
+    <ClInclude Include="system\GameSystems\ItemLook.h" />
+    <ClInclude Include="..\shared\NetworkTypes.h" />
+    <ClInclude Include="..\shared\WeaponFlags.h" />
+    <ClInclude Include="..\shared\DbStats.h" />
+    <ClInclude Include="system\Core\noncopyable.h" />
+    <ClInclude Include="system\Rendering\renderer.h" />
+    <ClInclude Include="system\SceneCore\SceneClassFactory.h" />
+    <ClInclude Include="system\SceneCore\scenemanager.h" />
+    <ClInclude Include="ThirdParty\stb\stb_image.h" />
+    <ClInclude Include="ThirdParty\stb\stb_perlin.h" />
+    <ClInclude Include="system\Core\transform.h" />
+    <ClInclude Include="system\Core\Random.h" />
+    <ClInclude Include="system\Core\utility.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Application.cpp" />
+    <ClCompile Include="game.cpp" />
+    <ClCompile Include="gameobject\Player.cpp" />
+    <ClCompile Include="gameobject\HumanController.cpp" />
+    <ClCompile Include="gameobject\BotNav.cpp" />
+    <ClCompile Include="gameobject\DemoBotController.cpp" />
+    <ClCompile Include="main.cpp" />
+    <ClCompile Include="scene\TitleScene\TitleScenePch.cpp">
+      <PrecompiledHeader>Create</PrecompiledHeader>
+      <PrecompiledHeaderFile>TitleScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)TitleScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\TitleScene\TitleScene.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>TitleScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)TitleScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\TitleScene\TitleSceneMenu.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>TitleScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)TitleScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\TitleScene\TitleSceneDemo.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>TitleScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)TitleScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\TitleScene\TitleSceneDemoBot.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>TitleScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)TitleScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\TitleScene\TitleSceneModelPreview.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>TitleScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)TitleScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\ArenaView.cpp" />
+    <ClCompile Include="scene\ModelViewerScene.cpp" />
+    <ClCompile Include="scene\GameScene\GameScenePch.cpp">
+      <PrecompiledHeader>Create</PrecompiledHeader>
+      <PrecompiledHeaderFile>GameScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)GameScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\GameScene\GameScene.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>GameScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)GameScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\GameScene\GameSceneAnimation.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>GameScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)GameScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\GameScene\GameSceneBullets.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>GameScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)GameScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\GameScene\GameSceneCamera.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>GameScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)GameScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\GameScene\GameSceneCollision.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>GameScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)GameScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\GameScene\GameSceneDraw.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>GameScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)GameScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\GameScene\GameSceneEffects.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>GameScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)GameScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\GameScene\GameSceneFeedback.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>GameScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)GameScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\GameScene\GameSceneInput.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>GameScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)GameScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\GameScene\GameSceneItems.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>GameScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)GameScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\GameScene\GameSceneKnock.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>GameScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)GameScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\GameScene\GameSceneLobbyHud.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>GameScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)GameScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\GameScene\GameSceneNameTags.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>GameScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)GameScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\GameScene\GameSceneLobby.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>GameScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)GameScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\GameScene\GameSceneMatchHud.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>GameScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)GameScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\GameScene\GameSceneNetwork.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>GameScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)GameScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\GameScene\GameScenePhase.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>GameScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)GameScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\GameScene\GameSceneProps.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>GameScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)GameScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\GameScene\GameSceneSounds.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>GameScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)GameScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\GameScene\GameSceneSpectate.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>GameScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)GameScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\GameScene\GameSceneHelpers.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>GameScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)GameScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\GameScene\GameSceneHud.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>GameScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)GameScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\GameScene\Debug\GameSceneDebugBalance.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>../GameScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)GameScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\GameScene\Debug\GameSceneDebugDemo.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>../GameScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)GameScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\GameScene\Debug\GameSceneDebugLook.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>../GameScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)GameScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\GameScene\Debug\GameSceneDebugMap.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>../GameScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)GameScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\GameScene\Debug\GameSceneDebugPlay.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>../GameScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)GameScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="scene\GameScene\Debug\GameSceneDebugTuning.cpp">
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>../GameScenePch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)GameScenePch.pch</PrecompiledHeaderOutputFile>
+    </ClCompile>
+    <ClCompile Include="system\Animation\AssimpPerse.cpp" />
+    <ClCompile Include="system\Animation\BoneCombMatrix.cpp" />
+    <ClCompile Include="system\GameSystems\camera.cpp" />
+    <ClCompile Include="system\Animation\CAnimationMesh.cpp" />
+    <ClCompile Include="system\Animation\CAnimationMeshBlender.cpp" />
+    <ClCompile Include="system\Animation\CAnimationObject.cpp" />
+    <ClCompile Include="system\Rendering\CCylinderMesh.cpp" />
+    <ClCompile Include="system\Rendering\CParticle.cpp" />
+    <ClCompile Include="system\Network\GameSession.cpp" />
+    <ClCompile Include="system\GameSystems\collision.cpp" />
+    <ClCompile Include="system\Rendering\CShader.cpp" />
+    <ClCompile Include="system\Rendering\CStaticMesh.cpp" />
+    <ClCompile Include="system\Rendering\CStaticMeshRenderer.cpp" />
+    <ClCompile Include="system\Rendering\CTexture.cpp" />
+    <ClCompile Include="system\UI\PopUI.cpp" />
+    <ClCompile Include="..\shared\MapData.cpp" />
+    <ClCompile Include="system\UI\HudLayout.cpp" />
+    <ClCompile Include="system\UI\HowToPlay.cpp" />
+    <ClCompile Include="system\Input\InputDeviceStatus.cpp" />
+    <ClCompile Include="system\Audio\SoundManager.cpp" />
+    <ClCompile Include="system\UI\TuningStore.cpp" />
+    <ClCompile Include="system\UI\DebugUI.cpp" />
+    <ClCompile Include="system\Rendering\dx11helper.cpp" />
+    <ClCompile Include="system\imgui\imgui.cpp" />
+    <ClCompile Include="system\imgui\imgui_demo.cpp" />
+    <ClCompile Include="system\imgui\imgui_draw.cpp" />
+    <ClCompile Include="system\imgui\imgui_impl_dx11.cpp" />
+    <ClCompile Include="system\imgui\imgui_impl_win32.cpp" />
+    <ClCompile Include="system\imgui\imgui_tables.cpp" />
+    <ClCompile Include="system\imgui\imgui_widgets.cpp" />
+    <ClCompile Include="system\GameSystems\meshmanager.cpp" />
+    <ClCompile Include="system\Network\NetworkClient.cpp" />
+    <ClCompile Include="system\Network\NetTrace.cpp" />
+    <ClCompile Include="system\Network\LatencyLog.cpp" />
+    <ClCompile Include="system\Network\NetQuality.cpp" />
+    <ClCompile Include="system\Network\RoomBrowser.cpp" />
+    <ClCompile Include="..\shared\ConnectCode.cpp" />
+    <ClCompile Include="system\Animation\AnimClipFinder.cpp" />
+    <ClCompile Include="system\GameSystems\MapLayout.cpp" />
+    <ClCompile Include="..\shared\TeamScaling.cpp" />
+    <ClCompile Include="..\shared\MatchRules.cpp" />
+    <ClCompile Include="system\GameSystems\ModelCatalog.cpp" />
+    <ClCompile Include="system\GameSystems\HeldItemView.cpp" />
+    <ClCompile Include="system\GameSystems\BulletLook.cpp" />
+    <ClCompile Include="system\GameSystems\ItemLook.cpp" />
+    <ClCompile Include="system\Rendering\renderer.cpp" />
+    <ClCompile Include="system\SceneCore\scenemanager.cpp" />
+    <ClCompile Include="ThirdParty\stb\stb.cpp" />
+    <ClCompile Include="ThirdParty\stb\stbperlin.cpp" />
+    <ClCompile Include="system\Core\SimpleMathConstants.cpp" />
+    <ClCompile Include="system\Core\Random.cpp" />
+    <ClCompile Include="system\Core\utility.cpp" />
+    <ClCompile Include="..\ThirdParty\enet\callbacks.c" />
+    <ClCompile Include="..\ThirdParty\enet\compress.c" />
+    <ClCompile Include="..\ThirdParty\enet\host.c" />
+    <ClCompile Include="..\ThirdParty\enet\list.c" />
+    <ClCompile Include="..\ThirdParty\enet\packet.c" />
+    <ClCompile Include="..\ThirdParty\enet\peer.c" />
+    <ClCompile Include="..\ThirdParty\enet\protocol.c" />
+    <ClCompile Include="..\ThirdParty\enet\unix.c" />
+    <ClCompile Include="..\ThirdParty\enet\win32.c">
+      <!-- ENet内部でgethostbyname/gethostbyaddr(非推奨API)を使っており、このプロジェクトのSDLCheckで
+           エラー扱いになるため、ENetのこのファイルだけ警告を抑止する(自作コード側には適用しない) -->
+      <PreprocessorDefinitions>_WINSOCK_DEPRECATED_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 使っているシェーダー(toonVS/toonSkinVS/toonPS/postVS/postPS)はビルドの時に .cso へ変換し、出力先の shader に置く。
+         ゲームは .cso があればそれを読み、起動のたびの変換(約1.7秒)をしない。ほかの hlsl(common・toonCommon)は、ほかから読む部品なので変換しない -->
+    <FxCompile Include="shader\common.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="shader\toonCommon.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="shader\toonVS.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
+      <EntryPointName>main</EntryPointName>
+      <ObjectFileOutput>$(OutDir)shader\%(Filename).cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="shader\toonSkinVS.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
+      <EntryPointName>main</EntryPointName>
+      <ObjectFileOutput>$(OutDir)shader\%(Filename).cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="shader\toonPS.hlsl">
+      <ShaderType>Pixel</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
+      <EntryPointName>main</EntryPointName>
+      <ObjectFileOutput>$(OutDir)shader\%(Filename).cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="shader\postVS.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
+      <EntryPointName>main</EntryPointName>
+      <ObjectFileOutput>$(OutDir)shader\%(Filename).cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="shader\postPS.hlsl">
+      <ShaderType>Pixel</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
+      <EntryPointName>main</EntryPointName>
+      <ObjectFileOutput>$(OutDir)shader\%(Filename).cso</ObjectFileOutput>
+    </FxCompile>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

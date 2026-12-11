@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- 自動テストの exe(2026-12-05)。ウィンドウを出さないコンソールの exe で、shared\ の計算(サーバーとクライアントで同じ式)と、
+       Bot の道さがし・試合のルールの送り受けを数秒で確かめる。外の道具は使わない(tests\TestCheck.h の自前の CHECK マクロ)。
+       本体のソースはコピーせず、そのままコンパイルする(本体の動きはテストのために変えない) -->
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{fe3417cb-2ae2-47f7-b311-88fffc6e665f}</ProjectGuid>
+    <RootNamespace>partygunshiledtests</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <!-- vcpkg のパッケージは使わない(サーバーと同じく、マシン全体の vcpkg 統合を切る) -->
+    <VcpkgEnabled>false</VcpkgEnabled>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="Shared">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros">
+    <!-- ゲーム側のソースは「#include "X.h"」とフォルダを書かずに読み合うので、ゲームのプロジェクトと同じフォルダを探す所に足す -->
+    <GameDir>$(ProjectDir)..\party_gun_shiled\</GameDir>
+    <GameSubfolderIncludes>$(GameDir)system\Core;$(GameDir)system\Network;$(GameDir)system\GameSystems</GameSubfolderIncludes>
+  </PropertyGroup>
+  <PropertyGroup>
+    <!-- SimpleMath(ゲームが使う数学の型。BotNav が使う)はゲームに同梱のヘッダー。ENet はネットワークの型(NetworkTypes.h)のヘッダーだけ使う -->
+    <IncludePath>$(GameDir)ThirdParty\directxtk\include;$(GameSubfolderIncludes);$(IncludePath)</IncludePath>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>_DEBUG;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>NDEBUG;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClInclude Include="TestCheck.h" />
+    <ClInclude Include="TestHelpers.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- テストの仕組みとテスト -->
+    <ClCompile Include="TestMain.cpp" />
+    <ClCompile Include="BombRollTests.cpp" />
+    <ClCompile Include="RefereeTests.cpp" />
+    <ClCompile Include="MapDataTests.cpp" />
+    <ClCompile Include="BotNavTests.cpp" />
+    <ClCompile Include="MatchRulesTests.cpp" />
+    <!-- 確かめる本体(サーバーとクライアントで共有する計算) -->
+    <ClCompile Include="..\shared\Referee.cpp" />
+    <ClCompile Include="..\shared\MapData.cpp" />
+    <ClCompile Include="..\shared\MatchRules.cpp" />
+    <ClCompile Include="..\shared\TeamScaling.cpp" />
+    <!-- Bot の道さがし(ゲーム側)と、それが使うマップの形・数学の型 -->
+    <ClCompile Include="..\party_gun_shiled\gameobject\BotNav.cpp" />
+    <ClCompile Include="..\party_gun_shiled\system\GameSystems\MapLayout.cpp" />
+    <ClCompile Include="..\party_gun_shiled\system\GameSystems\collision.cpp" />
+    <ClCompile Include="..\party_gun_shiled\system\Core\SimpleMathConstants.cpp" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

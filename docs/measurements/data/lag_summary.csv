@@ -1,0 +1,3 @@
+﻿"label","players","rows","delay_ms","jitter_ms","loss_pct","min_players","cpu_pct_avg","cpu_pct_max","loop_ms_avg","loop_ms_max","loops_per_s","mem_mb_max","private_mb_max","srv_out_KBps","srv_in_KBps","srv_out_pkps","srv_in_pkps","per_down_KBps","per_up_KBps","per_down_pkps","per_up_pkps","app_out_KBps","bundle_KBps","bundle_pkps","bot_fps_avg","bot_fps_min","note"
+"lag50-p4","4","45","50","5","0","4","13.78","29.6","0.0489","0.688","396","73","98","27.32","16.99","298.8","287.1","6.83","4.25","74.7","71.8","20.86","17.81","230.2","60.1","59",""
+"lag150loss3-p4","4","45","150","30","3","4","11.82","25","0.057","1.83","334","72.9","98.2","21.47","16.92","248.3","282.2","5.37","4.23","62.1","70.6","15.18","12.29","209.9","60.5","59",""
